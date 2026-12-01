@@ -1,38 +1,31 @@
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const { createClient } = require("@supabase/supabase-js");
+// Atualizar título ou estado de concluída (PUT/PATCH)
+app.put("/tasks/:id", async (req, res) => {
+  const { id } = req.params;
+  const { title, completed } = req.body;
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+  const updates = {};
+  if (title !== undefined) updates.title = title;
+  if (completed !== undefined) updates.completed = completed;
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_KEY
-);
-
-app.get("/", (req, res) => {
-  res.json({ status: "API Tasklist a funcionar!" });
-});
-
-app.get("/tasks", async (req, res) => {
-  const { data, error } = await supabase.from("tasks").select("*");
-  if (error) return res.status(500).json({ error: error.message });
-  res.json(data);
-});
-
-app.post("/tasks", async (req, res) => {
-  const { title } = req.body;
   const { data, error } = await supabase
     .from("tasks")
-    .insert([{ title, completed: false }])
+    .update(updates)
+    .eq("id", id)
     .select();
+
   if (error) return res.status(500).json({ error: error.message });
-  res.status(201).json(data[0]);
+  res.json(data[0]);
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log("Servidor a correr na porta " + PORT);
+// Excluir tarefa (DELETE)
+app.delete("/tasks/:id", async (req, res) => {
+  const { id } = req.params;
+
+  const { error } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("id", id);
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ deleted: true, id });
 });

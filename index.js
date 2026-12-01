@@ -11,18 +11,14 @@ const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 app.get('/', (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, service: 'tasklist-backend' });
 });
 
 app.get('/tasks', async (req, res) => {
-  if (!supabaseUrl || !supabaseKey) {
-    return res.status(500).json({ error: 'Variáveis SUPABASE_URL ou SUPABASE_KEY ausentes na Vercel' });
-  }
-
   const { data, error } = await supabase
     .from('tasks')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('id', { ascending: false });
 
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
@@ -46,11 +42,14 @@ app.post('/tasks', async (req, res) => {
 
 app.put('/tasks/:id', async (req, res) => {
   const { id } = req.params;
-  const { title, completed } = req.body;
-
   const updates = {};
-  if (title !== undefined) updates.title = title;
-  if (completed !== undefined) updates.completed = completed;
+
+  if (typeof req.body.title === 'string') {
+    updates.title = req.body.title.trim();
+  }
+  if (typeof req.body.completed === 'boolean') {
+    updates.completed = req.body.completed;
+  }
 
   const { data, error } = await supabase
     .from('tasks')
@@ -65,14 +64,15 @@ app.put('/tasks/:id', async (req, res) => {
 
 app.delete('/tasks/:id', async (req, res) => {
   const { id } = req.params;
-
-  const { error } = await supabase
-    .from('tasks')
-    .delete()
-    .eq('id', id);
+  const { error } = await supabase.from('tasks').delete().eq('id', id);
 
   if (error) return res.status(500).json({ error: error.message });
   res.status(204).send();
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(Servidor rodando na porta ${PORT});
 });
 
 export default app;
